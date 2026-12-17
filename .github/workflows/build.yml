@@ -25,6 +25,17 @@ jobs:
         with:
           gradle-version: "8.9"
 
+      # Falls statt der Dateien nur die ZIP hochgeladen wurde: automatisch entpacken
+      - name: ZIP entpacken (falls nötig)
+        run: |
+          if [ -z "$(find . -maxdepth 3 -name settings.gradle.kts | head -n1)" ]; then
+            z=$(find . -maxdepth 1 -name '*.zip' | head -n1)
+            if [ -n "$z" ]; then
+              echo "Entpacke $z"
+              unzip -q "$z" -d _unzipped
+            fi
+          fi
+
       # Findet den Ordner mit settings.gradle.kts (egal ob Repo-Root oder Unterordner)
       - name: Projektordner finden
         run: |
