@@ -3,7 +3,6 @@ name: Build APK
 on:
   push:
     branches: [main]
-    tags: ["v*"]
   workflow_dispatch:
 
 permissions:
@@ -59,9 +58,8 @@ jobs:
             echo "::warning::KEYSTORE_BASE64 fehlt - APK wird mit Debug-Key signiert und kann NICHT über eine mit anderem Key signierte Version drüberinstalliert werden."
           fi
 
-      - name: Versionsname aus Tag setzen
-        if: startsWith(github.ref, 'refs/tags/v')
-        run: echo "VERSION_NAME=${GITHUB_REF_NAME#v}" >> "$GITHUB_ENV"
+      - name: Versionsname setzen
+        run: echo "VERSION_NAME=1.0.${GITHUB_RUN_NUMBER}" >> "$GITHUB_ENV"
 
       - name: Release-APK bauen
         env:
@@ -80,9 +78,12 @@ jobs:
           name: SpotifyAdSkipper-apk
           path: SpotifyAdSkipper.apk
 
-      - name: GitHub Release anlegen (nur bei Tag v*)
-        if: startsWith(github.ref, 'refs/tags/v')
+      # Bei jedem Push entsteht automatisch ein Release mit der APK als direktem Download
+      - name: GitHub Release anlegen
         uses: softprops/action-gh-release@v2
         with:
+          tag_name: v1.0.${{ github.run_number }}
+          name: Build ${{ github.run_number }}
+          target_commitish: ${{ github.sha }}
+          body: Automatischer Build aus Commit ${{ github.sha }}
           files: SpotifyAdSkipper.apk
-          generate_release_notes: true
