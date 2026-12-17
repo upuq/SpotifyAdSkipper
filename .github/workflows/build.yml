@@ -25,6 +25,18 @@ jobs:
         with:
           gradle-version: "8.9"
 
+      # Findet den Ordner mit settings.gradle.kts (egal ob Repo-Root oder Unterordner)
+      - name: Projektordner finden
+        run: |
+          f=$(find . -maxdepth 3 -name settings.gradle.kts | head -n1)
+          if [ -z "$f" ]; then
+            echo "::error::Keine settings.gradle.kts gefunden. Repo-Inhalt:"
+            find . -maxdepth 3 -not -path './.git/*' | head -50
+            exit 1
+          fi
+          echo "PROJECT_DIR=$(dirname "$f")" >> "$GITHUB_ENV"
+          echo "Projektordner: $(dirname "$f")"
+
       - name: Keystore aus Secret wiederherstellen
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
@@ -45,10 +57,12 @@ jobs:
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
-        run: gradle :app:assembleRelease --no-daemon
+        run: |
+          cd "$PROJECT_DIR"
+          gradle :app:assembleRelease --no-daemon
 
       - name: APK umbenennen
-        run: cp app/build/outputs/apk/release/app-release.apk SpotifyAdSkipper.apk
+        run: cp "$PROJECT_DIR/app/build/outputs/apk/release/app-release.apk" SpotifyAdSkipper.apk
 
       - uses: actions/upload-artifact@v4
         with:
